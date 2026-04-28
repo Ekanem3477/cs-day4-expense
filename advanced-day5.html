@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Expense Tracker Pro</title>
+  <meta name="theme-color" content="#2563eb">
+  <link rel="manifest" href="manifest.json">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #1f2937;
+      --primary: #2563eb;
+      --danger: #dc2626;
+    }
+    [data-theme="dark"] {
+      --bg: #111827;
+      --card: #1f2937;
+      --text: #f9fafb;
+      --primary: #3b82f6;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); padding: 16px; transition: 0.3s; }
+   .container { max-width: 600px; margin: 0 auto; }
+    h1 { text-align: center; margin-bottom: 16px; }
+   .card { background: var(--card); padding: 16px; border-radius: 12px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    details { margin-bottom: 12px; }
+    summary { font-weight: 600; cursor: pointer; padding: 8px 0; }
+    input, select, button { width: 100%; padding: 10px; margin: 6px 0; border: 1px solid #d1d5db; border-radius: 8px; font-size: 16px; background: var(--card); color: var(--text); }
+    button { background: var(--primary); color: white; border: none; cursor: pointer; font-weight: 600; }
+    button.danger { background: var(--danger); }
+   .row { display: flex; gap: 8px; }
+   .row > * { flex: 1; }
+   .expense-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #e5e7eb; }
+   .percent-selector { margin: 8px 0; }
+   .header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+   .theme-toggle { width: auto; padding: 6px 12px; font-size: 14px; }
+   .charts { display: grid; gap: 16px; }
+    canvas { max-height: 250px; }
+   .filter-row { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+   .filter-row button { width: auto; padding: 6px 12px; font-size: 14px; background: #6b7280; }
+   .filter-row button.active { background: var(--primary); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-row">
+      <h1>💰 Expense Tracker</h1>
+      <button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+    </div>
+
+    <div class="card">
+      <h3>Add Expense</h3>
+      <input type="number" id="amount" placeholder="Amount (₦)" step="0.01">
+      <input type="text" id="desc" placeholder="Description">
+      <select id="category">
+        <option value="Food">🍔 Food</option>
+        <option value="Transport">🚗 Transport</option>
+        <option value="Bills">📄 Bills</option>
+        <option value="Shopping">🛍️ Shopping</option>
+        <option value="Other">📦 Other</option>
+      </select>
+      <button onclick="addExpense()">Add Expense</button>
+    </div>
+
+    <details class="card" open>
+      <summary>📊 Auto-Save Settings</summary>
+      <p>Balance: ₦<span id="balance">0.00</span></p>
+      <div class="percent-selector">
+        <label>Auto-save % of each expense:</label>
+        <select id="savePercent"></select>
+      </div>
+      <p>Saved: ₦<span id="saved">0.00</span></p>
+      <button class="danger" onclick="resetAll()">Reset All Data</button>
+    </details>
+
+    <details class="card">
+      <summary>📈 Expense Reports</summary>
+      <div class="charts">
+        <div>
+          <h4>By Category</h4>
+          <canvas id="pieChart"></canvas>
+        </div>
+        <div>
+          <h4>Last 7 Days</h4>
+          <canvas id="barChart"></canvas>
+        </div>
+      </div>
+      <button onclick="exportCSV()">Export to CSV</button>
+    </details>
+
+    <details class="card" open>
+      <summary>📜 Expense History</summary>
+      <div class="filter-row">
+        <button onclick="filterCat('All')" class="active" id="f-All">All</button>
+        <button onclick="filterCat('Food')" id="f-Food">Food</button>
+        <button onclick="filterCat('Transport')" id="f-Transport">Transport</button>
+        <button onclick="filterCat('Bills')" id="f-Bills">Bills</button>
+        <button onclick="filterCat('Shopping')" id="f-Shopping">Shop</button>
+        <button onclick="filterCat('Other')" id="f-Other">Other</button>
+      </div>
+      <div id="expenseList"></div>
+      <p><strong>Total: ₦<span id="total">0.00</span></strong></p>
+    </details>
+  </div>
+
+<script>
+  let expenses = JSON.parse(localStorage.getItem('expenses')) || [];
+  let saved = parseFloat(localStorage.getItem('saved')) || 0;
+  let savePercent = parseInt(localStorage.getItem('savePercent')) || 10;
+  let currentFilter = 'All';
+  let pieChart, barChart;
+
+  // Init percent dropdown 1-100%
+  const percentSelect = document.getElementById('savePercent');
+  for(let i = 1; i <= 100; i++) {
+    const opt = document.createElement('option');
+    opt.value = i; opt.textContent = i + '%';
+    if(i === savePercent) opt.selected = true;
+    percentSelect.appendChild(opt);
+  }
+  percentSelect.onchange = e => {
+    savePercent = parseInt(e.target.value);
+    localStorage.setItem('savePercent', savePercent);
+  };
+
+  // Theme
+  function toggleTheme() {
+    const theme = document.body.dataset.theme === 'dark'? 'light' : 'dark';
+    document.body.dataset.theme = theme;
+    localStorage.setItem('theme', theme);
+    document.querySelector('.theme-toggle').textContent = theme === 'dark'? '☀️' : '🌙';
+  }
+  if(localStorage.getItem('theme') === 'dark') toggleTheme();
+
+  function addExpense() {
+    const amount = parseFloat(document.getElementById('amount').value);
+    const desc = document.getElementById('desc').value.trim();
+    const category = document.getElementById('category').value;
+    if(!amount ||!desc) return alert('Enter amount and description');
+
+    const expense = { id: Date.now(), amount, desc, category, date: new Date().toISOString() };
+    expenses.push(expense);
+    saved += amount * (savePercent / 100);
+
+    localStorage.setItem('expenses', JSON.stringify(expenses));
+    localStorage.setItem('saved', saved);
+
+    document.getElementById('amount').value = '';
+    document.getElementById('desc').value = '';
+    render();
+  }
+
+  function deleteExpense(id) {
+    const exp = expenses.find(e => e.id === id);
+    saved -= exp.amount * (savePercent / 100);
+    expenses = expenses.filter(e => e.id!== id);
+    localStorage.setItem('expenses', JSON.stringify(expenses));
+    localStorage.setItem('saved', saved);
+    render();
+  }
+
+  function filterCat(cat) {
+    currentFilter = cat;
+    document.querySelectorAll('.filter-row button').forEach(b => b.classList.remove('active'));
+    document.getElementById('f-' + cat).classList.add('active');
+    render();
+  }
+
+  function resetAll() {
+    if(confirm('Delete all expenses and savings?')) {
+      expenses = []; saved = 0;
+      localStorage.removeItem('expenses');
+      localStorage.removeItem('saved');
+      render();
+    }
+  }
+
+  function exportCSV() {
+    let csv = 'Date,Description,Category,Amount\n';
+    expenses.forEach(e => {
+      csv += `${new Date(e.date).toLocaleDateString()},${e.desc},${e.category},${e.amount}\n`;
+    });
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'expenses.csv'; a.click();
+  }
+
+  function render() {
+    const filtered = currentFilter === 'All'? expenses : expenses.filter(e => e.category === currentFilter);
+    const total = expenses.reduce((sum, e) => sum + e.amount, 0);
+    const balance = 10000 - total - saved; // Example starting balance
+
+    document.getElementById('balance').textContent = balance.toFixed(2);
+    document.getElementById('saved').textContent = saved.toFixed(2);
+    document.getElementById('total').textContent = total.toFixed(2);
+
+    const list = document.getElementById('expenseList');
+    list.innerHTML = filtered.length? filtered.map(e => `
+      <div class="expense-item">
+        <span>${e.desc} <small>(${e.category})</small></span>
+        <span>₦${e.amount.toFixed(2)} <button onclick="deleteExpense(${e.id})" style="width:auto;padding:2px 6px;background:var(--danger)">×</button></span>
+      </div>
+    `).join('') : '<p>No expenses yet</p>';
+
+    updateCharts();
+  }
+
+  function updateCharts() {
+    // Pie Chart - by category
+    const cats = ['Food','Transport','Bills','Shopping','Other'];
+    const catData = cats.map(c => expenses.filter(e => e.category === c).reduce((s,e) => s + e.amount, 0));
+
+    if(pieChart) pieChart.destroy();
+    pieChart = new Chart(document.getElementById('pieChart'), {
+      type: 'pie',
+      data: { labels: cats, datasets: [{ data: catData, backgroundColor: ['#ef4444','#f59e0b','#3b82f6','#10b981','#8b5cf6'] }] },
+      options: { responsive: true, maintainAspectRatio: false }
+    });
+
+    // Bar Chart - last 7 days
+    const days = [...Array(7)].map((_,i) => {
+      const d = new Date(); d.setDate(d.getDate() - i);
+      return d.toISOString().split('T')[0];
+    }).reverse();
+    const dayData = days.map(day => expenses.filter(e => e.date.startsWith(day)).reduce((s,e) => s + e.amount, 0));
+    const dayLabels = days.map(d => new Date(d).toLocaleDateString('en-US', {weekday:'short'}));
+
+    if(barChart) barChart.destroy();
+    barChart = new Chart(document.getElementById('barChart'), {
+      type: 'bar',
+      data: { labels: dayLabels, datasets: [{ label: '₦ Spent', data: dayData, backgroundColor: '#2563eb' }] },
+      options: { responsive: true, maintainAspectRatio: false }
+    });
+  }
+
+  render();
+
+  // PWA
+  if('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js');
+  }
+</script>
+</body>
+</html>
