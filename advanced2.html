@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIWES Day 4 - Smart Expense Tracker Pro</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: white;
+      padding: 20px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    h1 { text-align: center; margin-bottom: 20px; color: #38bdf8; }
+ .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+ .stat-card {
+      background: #1e293b;
+      padding: 15px;
+      border-radius: 8px;
+      text-align: center;
+    }
+ .stat-card h3 { font-size: 0.9rem; color: #94a3b8; margin-bottom: 5px; }
+ .stat-card p { font-size: 1.4rem; font-weight: bold; color: #4ade80; }
+ .stat-card.saved { font-size: 0.85rem; color: #fbbf24; margin-top: 5px; }
+    form {
+      background: #1e293b;
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr auto;
+      gap: 10px;
+    }
+    input, select {
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      background: #334155;
+      color: white;
+    }
+    button {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 8px;
+      background: #38bdf8;
+      color: #0f172a;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover { background: #0ea5e9; }
+ .savings-panel {
+      background: #1e293b;
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+ .savings-panel h3 { margin-bottom: 15px; color: #fbbf24; }
+ .savings-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr auto;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+ .saved-history {
+      background: #334155;
+      padding: 15px;
+      border-radius: 6px;
+      margin-top: 15px;
+    }
+ .saved-history h4 { color: #94a3b8; margin-bottom: 10px; }
+ .saved-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #475569;
+      font-size: 0.9rem;
+    }
+ .saved-item:last-child { border-bottom: none; }
+    ul { list-style: none; }
+    li {
+      background: #1e293b;
+      padding: 15px;
+      margin-bottom: 10px;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+ .expense-info { flex: 1; }
+ .expense-date { font-size: 0.8rem; color: #94a3b8; }
+ .expense-amount { color: #f87171; font-weight: bold; }
+ .delete { background: #ef4444; color: white; padding: 6px 12px; margin-left: 10px; }
+ .filter-bar { margin-bottom: 15px; }
+ .clear-btn { background: #f59e0b; color: #0f172a; }
+  </style>
+</head>
+<body>
+  <h1>SIWES Day 4 - Smart Expense Tracker Pro</h1>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <h3>Today</h3>
+      <p>₦<span id="dailyTotal">0</span></p>
+      <div class="saved">Saved: ₦<span id="dailySaved">0</span></div>
+    </div>
+    <div class="stat-card">
+      <h3>This Week</h3>
+      <p>₦<span id="weeklyTotal">0</span></p>
+      <div class="saved">Saved: ₦<span id="weeklySaved">0</span></div>
+    </div>
+    <div class="stat-card">
+      <h3>This Month</h3>
+      <p>₦<span id="monthlyTotal">0</span></p>
+      <div class="saved">Saved: ₦<span id="monthlySaved">0</span></div>
+    </div>
+    <div class="stat-card">
+      <h3>This Year</h3>
+      <p>₦<span id="yearlyTotal">0</span></p>
+      <div class="saved">Saved: ₦<span id="yearlySaved">0</span></div>
+    </div>
+  </div>
+
+  <form id="expenseForm">
+    <input type="text" id="desc" placeholder="Expense description" required>
+    <input type="number" id="amount" placeholder="Amount ₦" required>
+    <input type="date" id="date" required>
+    <button type="submit">Add</button>
+  </form>
+
+  <div class="savings-panel">
+    <h3>Flexible Savings Manager</h3>
+    <div class="savings-controls">
+      <select id="savePeriod">
+        <option value="daily">From Daily Total</option>
+        <option value="weekly">From Weekly Total</option>
+        <option value="monthly" selected>From Monthly Total</option>
+        <option value="yearly">From Yearly Total</option>
+      </select>
+      <input type="number" id="savePercent" placeholder="Enter %" min="1" max="100" value="10">
+      <button onclick="saveFromTotal()">Save Now</button>
+      <button class="clear-btn" onclick="clearSavings()">Clear All</button>
+    </div>
+    <div class="saved-history">
+      <h4>Auto-Saved History</h4>
+      <div id="savingsHistory">No savings yet</div>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <select id="filterPeriod" onchange="renderExpenses()">
+      <option value="all">All Time</option>
+      <option value="today">Today</option>
+      <option value="week">This Week</option>
+      <option value="month">This Month</option>
+      <option value="year">This Year</option>
+    </select>
+  </div>
+
+  <ul id="expenseList"></ul>
+
+  <script>
+    let expenses = JSON.parse(localStorage.getItem('expenses')) || [];
+    let savings = JSON.parse(localStorage.getItem('savings')) || {
+      daily: 0, weekly: 0, monthly: 0, yearly: 0, history: []
+    };
+
+    document.getElementById('date').valueAsDate = new Date();
+
+    function getDateRanges() {
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const weekStart = new Date(today);
+      weekStart.setDate(today.getDate() - today.getDay());
+      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+      const yearStart = new Date(now.getFullYear(), 0, 1);
+      return { today, weekStart, monthStart, yearStart };
+    }
+
+    function calculateTotals() {
+      const { today, weekStart, monthStart, yearStart } = getDateRanges();
+      let daily = 0, weekly = 0, monthly = 0, yearly = 0;
+
+      expenses.forEach(exp => {
+        const expDate = new Date(exp.date);
+        const amount = Number(exp.amount);
+        if (expDate >= today) daily += amount;
+        if (expDate >= weekStart) weekly += amount;
+        if (expDate >= monthStart) monthly += amount;
+        if (expDate >= yearStart) yearly += amount;
+      });
+
+      document.getElementById('dailyTotal').textContent = daily.toLocaleString();
+      document.getElementById('weeklyTotal').textContent = weekly.toLocaleString();
+      document.getElementById('monthlyTotal').textContent = monthly.toLocaleString();
+      document.getElementById('yearlyTotal').textContent = yearly.toLocaleString();
+
+      document.getElementById('dailySaved').textContent = savings.daily.toLocaleString();
+      document.getElementById('weeklySaved').textContent = savings.weekly.toLocaleString();
+      document.getElementById('monthlySaved').textContent = savings.monthly.toLocaleString();
+      document.getElementById('yearlySaved').textContent = savings.yearly.toLocaleString();
+
+      return { daily, weekly, monthly, yearly };
+    }
+
+    function saveFromTotal() {
+      const period = document.getElementById('savePeriod').value;
+      const percent = Number(document.getElementById('savePercent').value);
+      if (!percent || percent < 1 || percent > 100) return alert('Enter 1-100%');
+
+      const totals = calculateTotals();
+      const amountToSave = Math.round(totals[period] * percent / 100);
+
+      if (amountToSave === 0) return alert('No expenses to save from yet');
+
+      savings[period] += amountToSave;
+      savings.history.unshift({
+        period, percent, amount: amountToSave, date: new Date().toLocaleString()
+      });
+
+      localStorage.setItem('savings', JSON.stringify(savings));
+      renderSavingsHistory();
+      calculateTotals();
+    }
+
+    function renderSavingsHistory() {
+      const hist = document.getElementById('savingsHistory');
+      if (savings.history.length === 0) {
+        hist.innerHTML = 'No savings yet';
+        return;
+      }
+      hist.innerHTML = savings.history.slice(0, 10).map(s => `
+        <div class="saved-item">
+          <span>Saved ${s.percent}% from ${s.period}</span>
+          <span>₦${s.amount.toLocaleString()}</span>
+        </div>
+      `).join('');
+    }
+
+    function clearSavings() {
+      if (!confirm('Clear all saved amounts?')) return;
+      savings = { daily: 0, weekly: 0, monthly: 0, yearly: 0, history: [] };
+      localStorage.setItem('savings', JSON.stringify(savings));
+      renderSavingsHistory();
+      calculateTotals();
+    }
+
+    function renderExpenses() {
+      const list = document.getElementById('expenseList');
+      const filter = document.getElementById('filterPeriod').value;
+      const { today, weekStart, monthStart, yearStart } = getDateRanges();
+      list.innerHTML = '';
+
+      let filtered = expenses.filter(exp => {
+        const expDate = new Date(exp.date);
+        if (filter === 'today') return expDate >= today;
+        if (filter === 'week') return expDate >= weekStart;
+        if (filter === 'month') return expDate >= monthStart;
+        if (filter === 'year') return expDate >= yearStart;
+        return true;
+      });
+
+      filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+      filtered.forEach((exp) => {
+        const realIndex = expenses.indexOf(exp);
+        list.innerHTML += `
+          <li>
+            <div class="expense-info">
+              <div>${exp.desc}</div>
+              <div class="expense-date">${new Date(exp.date).toLocaleDateString()}</div>
+            </div>
+            <div>
+              <span class="expense-amount">₦${Number(exp.amount).toLocaleString()}</span>
+              <button class="delete" onclick="deleteExpense(${realIndex})">X</button>
+            </div>
+          </li>
+        `;
+      });
+
+      calculateTotals();
+    }
+
+    function addExpense(e) {
+      e.preventDefault();
+      const desc = document.getElementById('desc').value;
+      const amount = document.getElementById('amount').value;
+      const date = document.getElementById('date').value;
+      if (!desc ||!amount ||!date) return;
+
+      expenses.push({ desc, amount, date });
+      localStorage.setItem('expenses', JSON.stringify(expenses));
+      document.getElementById('expenseForm').reset();
+      document.getElementById('date').valueAsDate = new Date();
+      renderExpenses();
+    }
+
+    function deleteExpense(index) {
+      expenses.splice(index, 1);
+      localStorage.setItem('expenses', JSON.stringify(expenses));
+      renderExpenses();
+    }
+
+    document.getElementById('expenseForm').addEventListener('submit', addExpense);
+    renderExpenses();
+    renderSavingsHistory();
+  </script>
+</body>
+</html>
