@@ -3,152 +3,258 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SIWES Day 4 - Advanced Expense Tracker</title>
+  <title>SIWES Day 4 - Auto Expense Tracker</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0284c7">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Expense Tracker">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
       font-family: Arial, sans-serif;
-      background: #0f172a;
-      color: white;
+      background: #f8fafc;
+      color: #0f172a;
       padding: 20px;
-      max-width: 800px;
+      max-width: 1000px;
       margin: 0 auto;
     }
-    h1 { text-align: center; margin-bottom: 20px; color: #38bdf8; }
-  .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 15px;
-      margin-bottom: 20px;
+    h1 { text-align: center; margin-bottom: 20px; color: #0284c7; }
+    
+    details {
+      background: #ffffff;
+      border-radius: 12px;
+      margin-bottom: 15px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      border: 1px solid #e2e8f0;
+      overflow: hidden;
     }
-  .stat-card {
-      background: #1e293b;
-      padding: 15px;
-      border-radius: 8px;
-      text-align: center;
-    }
-  .stat-card h3 { font-size: 0.9rem; color: #94a3b8; margin-bottom: 5px; }
-  .stat-card p { font-size: 1.5rem; font-weight: bold; color: #4ade80; }
-    form {
-      background: #1e293b;
-      padding: 20px;
-      border-radius: 8px;
-      margin-bottom: 20px;
-      display: grid;
-      grid-template-columns: 2fr 1fr 1fr auto;
-      gap: 10px;
-    }
-    input, select {
-      padding: 12px;
-      border: none;
-      border-radius: 8px;
-      background: #334155;
-      color: white;
-    }
-    button {
-      padding: 12px 20px;
-      border: none;
-      border-radius: 8px;
-      background: #38bdf8;
-      color: #0f172a;
-      font-weight: bold;
+    summary {
+      padding: 15px 20px;
       cursor: pointer;
-    }
-    button:hover { background: #0ea5e9; }
-  .savings {
-      background: #1e293b;
-      padding: 20px;
-      border-radius: 8px;
-      margin-bottom: 20px;
-    }
-  .savings h3 { margin-bottom: 15px; color: #fbbf24; }
-  .savings-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
-      gap: 10px;
-    }
-  .saving-item {
-      background: #334155;
-      padding: 10px;
-      border-radius: 6px;
-      text-align: center;
-      font-size: 0.85rem;
-    }
-  .saving-item span { display: block; color: #4ade80; font-weight: bold; }
-    ul { list-style: none; }
-    li {
-      background: #1e293b;
-      padding: 15px;
-      margin-bottom: 10px;
-      border-radius: 8px;
+      font-weight: 600;
+      color: #0284c7;
+      user-select: none;
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
-  .expense-info { flex: 1; }
-  .expense-date { font-size: 0.8rem; color: #94a3b8; }
-  .expense-amount { color: #f87171; font-weight: bold; }
-  .delete { background: #ef4444; color: white; padding: 6px 12px; margin-left: 10px; }
-  .filter-bar { margin-bottom: 15px; display: flex; gap: 10px; }
-  .filter-bar select { flex: 1; }
+    summary:hover { background: #f1f5f9; }
+    .details-content { padding: 0 20px 20px 20px; }
+    
+    .percent-selector {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .percent-selector select {
+      padding: 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #f8fafc;
+      font-size: 1rem;
+      min-width: 120px;
+    }
+    .current-percent {
+      background: #dcfce7;
+      color: #16a34a;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-weight: bold;
+    }
+    
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 15px;
+    }
+    .stat-card {
+      background: #f8fafc;
+      padding: 15px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+    }
+    .stat-card h3 { 
+      font-size: 0.9rem; 
+      color: #64748b; 
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+    .stat-card .main { font-size: 1.4rem; font-weight: bold; color: #dc2626; }
+    .stat-card .saved { 
+      font-size: 1.1rem; 
+      color: #16a34a; 
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #e2e8f0;
+      font-weight: bold;
+    }
+    
+    form {
+      background: #ffffff;
+      padding: 20px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr auto;
+      gap: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      border: 1px solid #e2e8f0;
+    }
+    input, select {
+      padding: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #f8fafc;
+      color: #0f172a;
+    }
+    input:focus { outline: 2px solid #0284c7; border-color: #0284c7; }
+    button {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 8px;
+      background: #0284c7;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover { background: #0369a1; }
+    
+    .total-saved {
+      background: #ffffff;
+      padding: 20px;
+      border-radius: 12px;
+      text-align: center;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      border: 1px solid #e2e8f0;
+    }
+    .total-saved h3 { color: #64748b; margin-bottom: 5px; font-weight: 600; }
+    .total-saved p { font-size: 2.5rem; font-weight: bold; color: #16a34a; }
+    
+    ul { list-style: none; }
+    li {
+      background: #ffffff;
+      padding: 15px;
+      margin-bottom: 10px;
+      border-radius: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      border: 1px solid #e2e8f0;
+    }
+    .expense-info { flex: 1; }
+    .expense-date { font-size: 0.8rem; color: #64748b; }
+    .expense-amount { color: #dc2626; font-weight: bold; }
+    .delete { background: #dc2626; color: white; padding: 6px 12px; margin-left: 10px; }
+    .delete:hover { background: #b91c1c; }
+    .filter-bar { margin-bottom: 15px; }
+    
+    @media (max-width: 768px) {
+      form { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
-  <h1>SIWES Day 4 - Smart Expense Tracker</h1>
+  <h1>SIWES Day 4 - Auto-Save Expense Tracker</h1>
 
-  <div class="stats-grid">
-    <div class="stat-card">
-      <h3>Today</h3>
-      <p>₦<span id="dailyTotal">0</span></p>
+  <details id="percentSection">
+    <summary>💰 Auto-Save Settings <span class="current-percent" id="currentPercentDisplay">10%</span></summary>
+    <div class="details-content">
+      <div class="percent-selector">
+        <label>Select Auto-Save % for All Periods:</label>
+        <select id="globalPercent" onchange="updateGlobalPercent()">
+        </select>
+        <button onclick="togglePercentSection()">Done</button>
+      </div>
     </div>
-    <div class="stat-card">
-      <h3>This Week</h3>
-      <p>₦<span id="weeklyTotal">0</span></p>
+  </details>
+
+  <details id="reportSection" open>
+    <summary>📊 Expense Reports</summary>
+    <div class="details-content">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <h3>Today</h3>
+          <div class="main">₦<span id="dailyTotal">0</span></div>
+          <div class="saved">Saved: ₦<span id="dailySaved">0</span></div>
+        </div>
+        <div class="stat-card">
+          <h3>This Week</h3>
+          <div class="main">₦<span id="weeklyTotal">0</span></div>
+          <div class="saved">Saved: ₦<span id="weeklySaved">0</span></div>
+        </div>
+        <div class="stat-card">
+          <h3>This Month</h3>
+          <div class="main">₦<span id="monthlyTotal">0</span></div>
+          <div class="saved">Saved: ₦<span id="monthlySaved">0</span></div>
+        </div>
+        <div class="stat-card">
+          <h3>This Year</h3>
+          <div class="main">₦<span id="yearlyTotal">0</span></div>
+          <div class="saved">Saved: ₦<span id="yearlySaved">0</span></div>
+        </div>
+      </div>
     </div>
-    <div class="stat-card">
-      <h3>This Month</h3>
-      <p>₦<span id="monthlyTotal">0</span></p>
-    </div>
-    <div class="stat-card">
-      <h3>This Year</h3>
-      <p>₦<span id="yearlyTotal">0</span></p>
-    </div>
+  </details>
+
+  <div class="total-saved">
+    <h3>Total Auto-Saved Across All Periods</h3>
+    <p>₦<span id="grandSaved">0</span></p>
   </div>
 
   <form id="expenseForm">
     <input type="text" id="desc" placeholder="Expense description" required>
     <input type="number" id="amount" placeholder="Amount ₦" required>
     <input type="date" id="date" required>
-    <button type="submit">Add</button>
+    <button type="submit">Add Expense</button>
   </form>
 
-  <div class="savings">
-    <h3>Savings Calculator</h3>
-    <select id="savingsPeriod" onchange="calculateSavings()">
-      <option value="daily">Daily Total</option>
-      <option value="weekly">Weekly Total</option>
-      <option value="monthly" selected>Monthly Total</option>
-    </select>
-    <div class="savings-grid" id="savingsGrid"></div>
-  </div>
-
-  <div class="filter-bar">
-    <select id="filterPeriod" onchange="renderExpenses()">
-      <option value="all">All Time</option>
-      <option value="today">Today</option>
-      <option value="week">This Week</option>
-      <option value="month">This Month</option>
-      <option value="year">This Year</option>
-    </select>
-  </div>
-
-  <ul id="expenseList"></ul>
+  <details id="expensesSection" open>
+    <summary>📝 Expense History</summary>
+    <div class="details-content">
+      <div class="filter-bar">
+        <select id="filterPeriod" onchange="renderExpenses()">
+          <option value="all">All Time</option>
+          <option value="today">Today</option>
+          <option value="week">This Week</option>
+          <option value="month">This Month</option>
+          <option value="year">This Year</option>
+        </select>
+      </div>
+      <ul id="expenseList"></ul>
+    </div>
+  </details>
 
   <script>
     let expenses = JSON.parse(localStorage.getItem('expenses')) || [];
+    let globalSavePercent = JSON.parse(localStorage.getItem('globalSavePercent')) || 10;
 
-    // Set default date to today
+    // Populate 1-100% dropdown
+    const percentSelect = document.getElementById('globalPercent');
+    for(let i = 1; i <= 100; i++) {
+      const option = document.createElement('option');
+      option.value = i;
+      option.textContent = i + '%';
+      if(i === globalSavePercent) option.selected = true;
+      percentSelect.appendChild(option);
+    }
+
     document.getElementById('date').valueAsDate = new Date();
+    document.getElementById('currentPercentDisplay').textContent = globalSavePercent + '%';
+
+    function togglePercentSection() {
+      document.getElementById('percentSection').open = false;
+    }
+
+    function updateGlobalPercent() {
+      globalSavePercent = Number(document.getElementById('globalPercent').value);
+      localStorage.setItem('globalSavePercent', JSON.stringify(globalSavePercent));
+      document.getElementById('currentPercentDisplay').textContent = globalSavePercent + '%';
+      calculateTotals();
+    }
 
     function getDateRanges() {
       const now = new Date();
@@ -173,30 +279,23 @@
         if (expDate >= yearStart) yearly += amount;
       });
 
+      const dailySaved = Math.round(daily * globalSavePercent / 100);
+      const weeklySaved = Math.round(weekly * globalSavePercent / 100);
+      const monthlySaved = Math.round(monthly * globalSavePercent / 100);
+      const yearlySaved = Math.round(yearly * globalSavePercent / 100);
+
       document.getElementById('dailyTotal').textContent = daily.toLocaleString();
       document.getElementById('weeklyTotal').textContent = weekly.toLocaleString();
       document.getElementById('monthlyTotal').textContent = monthly.toLocaleString();
       document.getElementById('yearlyTotal').textContent = yearly.toLocaleString();
 
-      return { daily, weekly, monthly, yearly };
-    }
+      document.getElementById('dailySaved').textContent = dailySaved.toLocaleString();
+      document.getElementById('weeklySaved').textContent = weeklySaved.toLocaleString();
+      document.getElementById('monthlySaved').textContent = monthlySaved.toLocaleString();
+      document.getElementById('yearlySaved').textContent = yearlySaved.toLocaleString();
 
-    function calculateSavings() {
-      const totals = calculateTotals();
-      const period = document.getElementById('savingsPeriod').value;
-      const baseAmount = totals[period];
-      const grid = document.getElementById('savingsGrid');
-      grid.innerHTML = '';
-
-      for (let i = 5; i <= 100; i += 5) {
-        const saving = (baseAmount * i / 100).toLocaleString();
-        grid.innerHTML += `
-          <div class="saving-item">
-            ${i}%
-            <span>₦${saving}</span>
-          </div>
-        `;
-      }
+      const grandSaved = dailySaved + weeklySaved + monthlySaved + yearlySaved;
+      document.getElementById('grandSaved').textContent = grandSaved.toLocaleString();
     }
 
     function renderExpenses() {
@@ -216,7 +315,7 @@
 
       filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
 
-      filtered.forEach((exp, index) => {
+      filtered.forEach((exp) => {
         const realIndex = expenses.indexOf(exp);
         list.innerHTML += `
           <li>
@@ -233,7 +332,6 @@
       });
 
       calculateTotals();
-      calculateSavings();
     }
 
     function addExpense(e) {
@@ -257,6 +355,7 @@
     }
 
     document.getElementById('expenseForm').addEventListener('submit', addExpense);
+    calculateTotals();
     renderExpenses();
   </script>
 </body>
